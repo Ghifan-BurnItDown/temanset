@@ -1,0 +1,42 @@
+
+name: Build Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  windows:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Buat proyek Windows
+        run: flutter create --org com.temanset --project-name temanset --platforms=windows build_app
+
+      - name: Salin source code
+        run: Copy-Item lib\*.dart build_app\lib\ -Force
+
+      - name: Install dependencies
+        working-directory: build_app
+        run: flutter pub add shared_preferences
+
+      - name: Build EXE
+        working-directory: build_app
+        run: flutter build windows --release
+
+      - name: Kompres hasil build
+        run: |
+          Compress-Archive -Path build_app\build\windows\x64\runner\Release\* -DestinationPath temanset-windows.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TemanSet-Windows
+          path: temanset-windows.zip
