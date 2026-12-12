@@ -1,14 +1,55 @@
 
+name: Build Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+jobs:
+  windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Install unzip
         shell: pwsh
         run: |
           choco install unzip -y --no-progress
-
-          $env:Path = "C:\ProgramData\chocolatey\bin;$env:Path"
           "C:\ProgramData\chocolatey\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
-
-          Write-Host "Memeriksa unzip..."
-          where.exe unzip
-
-          Write-Host "Memeriksa unzip melalui Bash..."
+          $env:Path = "C:\ProgramData\chocolatey\bin;$env:Path"
           bash -lc "command -v unzip"
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Create Windows project
+        run: flutter create --org com.temanset --project-name temanset --platforms=windows build_app
+
+      - name: Copy source code
+        shell: pwsh
+        run: Copy-Item lib\*.dart build_app\lib\ -Force
+
+      - name: Install dependencies
+        working-directory: build_app
+        run: flutter pub add shared_preferences
+
+      - name: Build Windows EXE
+        working-directory: build_app
+        run: flutter build windows --release
+
+      - name: Compress build
+        shell: pwsh
+        run: Compress-Archive -Path build_app\build\windows\x64\runner\Release\* -DestinationPath temanset-windows.zip
+
+      - name: Upload Windows application
+        uses: actions/upload-artifact@v4
+        with:
+          name: TemanSet-Windows
+          path: temanset-windows.zip
