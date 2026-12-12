@@ -37,6 +37,7 @@ jobs:
         working-directory: build_app
         run: |
           flutter pub add shared_preferences
+          sleep 30
           flutter build apk --release
 
       - name: Upload APK
